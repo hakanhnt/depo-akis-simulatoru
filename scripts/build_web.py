@@ -19,7 +19,7 @@ STLITE_SURUM = "1.12.3"          # @stlite/browser — Streamlit 1.65, Pyodide 3
 
 PY_DOSYALARI = ["app.py", "sayfa_giris.py", "sayfa_simulator.py", "kutuphane.py", "akis_model.py", "motor.py",
                 "depo_bilimi.py", "ikmal.py", "oneriler.py", "depo_akis.py", "ui_akis.py", "ui_ikmal.py",
-                "ui_oneri.py", "ui_ortak.py", "ui_sonuc.py"]
+                "ui_oneri.py", "ui_ortak.py", "ui_sonuc.py", "ui_giris_gorsel.py"]
 VERI_UZANTI = {".yaml", ".csv", ".xlsx"}
 
 
