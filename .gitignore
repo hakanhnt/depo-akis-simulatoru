@@ -1,0 +1,18 @@
+# Python ortamı ve önbellek
+.venv/
+__pycache__/
+*.pyc
+
+# Kişisel veriler: yerelde oluşturulan senaryolar (uygulama ilk açılışta şablonlardan yeniden kurar)
+senaryolar/
+
+# Netlify yapısında scripts/build_web.py ile üretilir
+dist/
+
+# Yerel araç ayarları
+.claude/
+.claude-flow/
+.DS_Store
+
+# Eski sürümün ürettiği örnek rapor
+ornek_sonuc.xlsx

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Depo Akış Simülatörü</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@__STLITE_SURUM__/build/stlite.css" />
+    <style>
+      #yukleniyor { font-family: system-ui, sans-serif; max-width: 34rem; margin: 18vh auto; padding: 0 1.5rem;
+                    color: #555; line-height: 1.5; }
+      #yukleniyor h1 { font-size: 1.4rem; color: #222; }
+      @media (prefers-color-scheme: dark) { body { background: #0e1117; } #yukleniyor { color: #aaa; }
+                                            #yukleniyor h1 { color: #eee; } }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="yukleniyor">
+        <h1>🏭 Depo Akış Simülatörü yükleniyor…</h1>
+        <p>Uygulama tamamen tarayıcınızda çalışır. İlk açılışta Python çalışma ortamı indirildiği için bu birkaç
+           saniye ile bir dakika arasında sürebilir; sonraki açılışlar daha hızlıdır.</p>
+        <p>Verileriniz bu tarayıcıda saklanır, sunucuya gönderilmez.</p>
+      </div>
+    </div>
+    <noscript>Bu uygulama için JavaScript gereklidir.</noscript>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@__STLITE_SURUM__/build/stlite.js";
+      // Python dosyaları ve şablonlar scripts/build_web.py tarafından listelenir (aşağıdaki nesne üretilmiştir).
+      const dosyalar = __DOSYALAR__;
+      mount(
+        {
+          requirements: ["pyyaml", "openpyxl"],
+          entrypoint: "app.py",
+          files: dosyalar,
+          idbfsMountpoints: ["/mnt"],   // IndexedDB ile kalıcı; senaryolar /mnt/depo altında (iç içe bağlama noktası açılışı bozuyor)
+          streamlitConfig: {
+            "client.toolbarMode": "viewer",
+            "browser.gatherUsageStats": false,
+          },
+        },
+        document.getElementById("root"),
+      );
+    </script>
+  </body>
+</html>

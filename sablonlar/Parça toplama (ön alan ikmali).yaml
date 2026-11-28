@@ -1,0 +1,103 @@
+# Parça toplama: raftan ön alana (akış rafı) ikmal yapılır, personel ön alandan mağaza bazlı toplar.
+# Ön alan ikmali kitap Bölüm 8 akışkan modeliyle hesaplanır; SKU verisi sku/ klasöründeki CSV dosyasındadır.
+# DİKKAT: sku/ornek_sku_sentetik.csv gerçek veri değildir, yöntemi göstermek için üretilmiş örnektir.
+senaryo_adi: Parça toplama — ön alan ikmali, 1.200 SKU (sentetik örnek veri)
+genel:
+  calisma_saatleri:
+  - 06:00
+  - '22:00'
+  verimlilik: 0.85
+  pik_faktoru: 1.15
+  tohum: 1
+  simulasyon_suresi_saat: 24
+  ekipman_onceligi: cekme
+birimler:
+  urun_per_koli: 10
+  koli_per_palet: 40
+  urun_per_magaza_kolisi: 40
+  magaza_sayisi: 300
+asamalar:
+- id: mal_kabul
+  tip: tir_kabul
+  ad: Mal kabul / boşaltma
+  calisma_saatleri:
+  - 05:00
+  - '17:00'
+  tir_varis_penceresi:
+  - 05:00
+  - '14:00'
+  tir_sayisi_gun: 10
+  koli_per_tir: 800
+  koli_per_tir_sapma: 0.15
+  bosaltma_koli_saat_rampa: 300
+  tir_yanasma_dk: 20
+  rampa_sayisi: 4
+  cikis:
+  - hedef: paletleme
+    oran: 1.0
+- id: paletleme
+  tip: islem
+  ad: Paletleme
+  cikis_birimi: palet
+  hiz: 30
+  hiz_bazi: cikis
+  kaynak_sayisi: 1
+  kaynak_adi: istasyon
+  giris_tamponu: 3000
+  cikis:
+  - hedef: raf
+    oran: 1.0
+- id: raf
+  tip: depolama
+  ad: Palet rafı
+  ekipman_adi: forklift
+  ekipman_sayisi: 2
+  tek_komut_cevrim_sn: 120
+  pozisyon: 1500
+  ortalama_bekleme_gun: 5
+  giris_tamponu: 30
+  cikis:
+  - hedef: toplama
+    oran: 1.0
+- id: toplama
+  tip: islem
+  ad: Parça toplama (ön alan)
+  cikis_birimi: urun
+  hiz: 180
+  hiz_bazi: cikis
+  kaynak_sayisi: 60
+  kaynak_adi: personel
+  giris_tamponu: 40
+  cikis:
+  - hedef: paketleme
+    oran: 1.0
+  ikmal:
+    sku_dosyasi: sku/ornek_sku_sentetik.csv
+    on_alan_hacmi_dm3: 150000
+    ikmal_suresi_dk: 4
+    ikmalci_sayisi: 4
+    strateji: esit_zaman
+    sku_secimi: hepsi
+    toplama_tasarrufu_sn: 20
+- id: paketleme
+  tip: islem
+  ad: Mağaza kolisi kapatma
+  cikis_birimi: magaza_kolisi
+  hiz: 60
+  hiz_bazi: cikis
+  kaynak_sayisi: 4
+  kaynak_adi: operatör
+  giris_tamponu: 20000
+  cikis:
+  - hedef: sevkiyat
+    oran: 1.0
+- id: sevkiyat
+  tip: sevkiyat
+  ad: Yükleme / sevkiyat
+  calisma_saatleri:
+  - 08:00
+  - '24:00'
+  hiz_rampa_saat: 150
+  rampa_sayisi: 2
+  birim_per_cikis_tiri: 400
+  giris_tamponu: 1000

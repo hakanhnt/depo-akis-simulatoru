@@ -1,0 +1,106 @@
+# Standart dağıtım merkezi: tır → paletleme → raf/ASRS → palet bozma → seçim → sorter → mağaza kolisi → sevkiyat
+# Saatleri tırnak içinde yazın ("06:00"). Gece vardiyası için bitiş < başlangıç yazılabilir, ör. ["22:00", "06:00"].
+senaryo_adi: Standart DC — 30 tır/gün, 600 mağaza
+genel:
+  calisma_saatleri: ["06:00", "22:00"]   # aşamada ayrıca belirtilmezse
+  verimlilik: 0.85
+  pik_faktoru: 1.15
+  tohum: 1
+  simulasyon_suresi_saat: 24
+  ekipman_onceligi: cekme
+birimler:
+  urun_per_koli: 10
+  koli_per_palet: 40
+  urun_per_magaza_kolisi: 40
+  magaza_sayisi: 600
+asamalar:
+  - id: mal_kabul
+    tip: tir_kabul
+    ad: Mal kabul / boşaltma
+    calisma_saatleri: ["05:00", "21:00"]
+    tir_varis_profili: {"05:00": 3, "06:00": 4, "07:00": 4, "08:00": 3, "09:00": 3, "10:00": 2, "11:00": 2,
+                        "12:00": 2, "13:00": 2, "14:00": 2, "15:00": 2, "16:00": 1}
+    koli_per_tir: 800
+    koli_per_tir_sapma: 0.15
+    bosaltma_koli_saat_rampa: 300
+    tir_yanasma_dk: 20
+    rampa_sayisi: 8
+    cikis: [{hedef: paletleme, oran: 1.0}]
+  - id: paletleme
+    tip: islem
+    ad: Paletleme
+    cikis_birimi: palet
+    hiz: 30
+    hiz_bazi: cikis
+    kaynak_sayisi: 3
+    kaynak_adi: istasyon
+    giris_tamponu: 4000
+    cikis: [{hedef: raf, oran: 0.4}, {hedef: asrs, oran: 0.6}]
+  - id: raf
+    tip: depolama
+    ad: Palet rafı
+    ekipman_adi: forklift
+    ekipman_sayisi: 2
+    tek_komut_cevrim_sn: 120
+    pozisyon: 2000
+    ortalama_bekleme_gun: 5
+    giris_tamponu: 24
+    cikis: [{hedef: palet_bozma, oran: 1.0}]
+  - id: asrs
+    tip: depolama
+    ad: ASRS
+    ekipman_adi: vinç
+    ekipman_sayisi: 2
+    tek_komut_cevrim_sn: 90
+    cift_komut_cevrim_sn: 150
+    pozisyon: 3000
+    ortalama_bekleme_gun: 5
+    giris_tamponu: 36
+    cikis: [{hedef: palet_bozma, oran: 1.0}]
+  - id: palet_bozma
+    tip: islem
+    ad: Palet bozma
+    cikis_birimi: koli
+    hiz: 25
+    hiz_bazi: giris
+    kaynak_sayisi: 3
+    kaynak_adi: istasyon
+    giris_tamponu: 30
+    cikis: [{hedef: secim, oran: 1.0}]
+  - id: secim
+    tip: islem
+    ad: Seçim / indüksiyon
+    cikis_birimi: urun
+    hiz: 800
+    hiz_bazi: cikis
+    kaynak_sayisi: 24
+    kaynak_adi: istasyon
+    giris_tamponu: 2000
+    cikis: [{hedef: sorter, oran: 1.0}]
+  - id: sorter
+    tip: sorter
+    ad: Sorter
+    kapasite_saat: 20000
+    tekrar_dolasim_orani: 0.05
+    oluk_sayisi: 300
+    dalga_gecis_dk: 15
+    giris_tamponu: 3000
+    cikis: [{hedef: paketleme, oran: 1.0}]
+  - id: paketleme
+    tip: islem
+    ad: Mağaza kolisi kapatma
+    cikis_birimi: magaza_kolisi
+    hiz: 60
+    hiz_bazi: cikis
+    kaynak_sayisi: 10
+    kaynak_adi: operatör
+    giris_tamponu: 150000          # oluklar: 300 oluk × 500 ürün
+    cikis: [{hedef: sevkiyat, oran: 1.0}]
+  - id: sevkiyat
+    tip: sevkiyat
+    ad: Yükleme / sevkiyat
+    calisma_saatleri: ["08:00", "24:00"]
+    hiz_rampa_saat: 150
+    rampa_sayisi: 4
+    birim_per_cikis_tiri: 400
+    giris_tamponu: 1500

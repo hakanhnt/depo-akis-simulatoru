@@ -1,0 +1,64 @@
+# Cross-dock: stok tutulmaz. Gelen koliler doğrudan indüksiyon → sorter → mağaza kolisi → sevkiyat.
+senaryo_adi: Cross-dock — 15 tır/gün, 400 mağaza
+genel:
+  calisma_saatleri: ["06:00", "22:00"]
+  verimlilik: 0.85
+  pik_faktoru: 1.15
+  tohum: 1
+  simulasyon_suresi_saat: 24
+  ekipman_onceligi: cekme
+birimler:
+  urun_per_koli: 10
+  koli_per_palet: 40
+  urun_per_magaza_kolisi: 40
+  magaza_sayisi: 400
+asamalar:
+  - id: mal_kabul
+    tip: tir_kabul
+    ad: Mal kabul / boşaltma
+    calisma_saatleri: ["05:00", "17:00"]
+    tir_varis_penceresi: ["05:00", "14:00"]
+    tir_sayisi_gun: 15
+    koli_per_tir: 800
+    koli_per_tir_sapma: 0.15
+    bosaltma_koli_saat_rampa: 300
+    tir_yanasma_dk: 20
+    rampa_sayisi: 6
+    cikis: [{hedef: induksiyon, oran: 1.0}]
+  - id: induksiyon
+    tip: islem
+    ad: İndüksiyon (koli açma)
+    cikis_birimi: urun
+    hiz: 800
+    hiz_bazi: cikis
+    kaynak_sayisi: 14
+    kaynak_adi: istasyon
+    giris_tamponu: 3000
+    cikis: [{hedef: sorter, oran: 1.0}]
+  - id: sorter
+    tip: sorter
+    ad: Sorter
+    kapasite_saat: 12000
+    tekrar_dolasim_orani: 0.05
+    oluk_sayisi: 400
+    dalga_gecis_dk: 15
+    giris_tamponu: 3000
+    cikis: [{hedef: paketleme, oran: 1.0}]
+  - id: paketleme
+    tip: islem
+    ad: Mağaza kolisi kapatma
+    cikis_birimi: magaza_kolisi
+    hiz: 60
+    hiz_bazi: cikis
+    kaynak_sayisi: 6
+    kaynak_adi: operatör
+    giris_tamponu: 200000
+    cikis: [{hedef: sevkiyat, oran: 1.0}]
+  - id: sevkiyat
+    tip: sevkiyat
+    ad: Yükleme / sevkiyat
+    calisma_saatleri: ["08:00", "24:00"]
+    hiz_rampa_saat: 150
+    rampa_sayisi: 3
+    birim_per_cikis_tiri: 400
+    giris_tamponu: 1500

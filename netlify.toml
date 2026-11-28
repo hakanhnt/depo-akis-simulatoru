@@ -1,0 +1,22 @@
+# Depo Akış Simülatörü — Netlify ayarları
+# Uygulama stlite ile tamamen tarayıcıda çalışır (statik site); sunucu ya da fonksiyon gerekmez.
+[build]
+  command = "python3 scripts/build_web.py"
+  publish = "dist"
+
+# Uygulama dosyaları güncellendiğinde tarayıcılar eski sürümü önbellekten kullanmasın
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

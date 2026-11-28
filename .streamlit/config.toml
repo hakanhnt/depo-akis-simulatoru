@@ -1,0 +1,12 @@
+# Depo Akış Simülatörü — Streamlit ayarları
+[server]
+address = "127.0.0.1"      # yalnızca bu bilgisayardan erişilir
+port = 8501
+headless = true            # tarayıcıyı baslat.command açar
+
+[browser]
+serverAddress = "127.0.0.1"
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
