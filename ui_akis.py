@@ -9,7 +9,7 @@ import streamlit as st
 import depo_bilimi as bilim
 import motor as m
 import ui_ikmal
-from ui_ortak import DURUM_RENK, alan
+from ui_ortak import DURUM_RENK, DURUM_SIMGE, alan
 
 # Depolama: çevrim süresi raf ölçülerinden (kitap Bölüm 12.3) — (anahtar, etiket, tür, yardım, varsayılan)
 GEOMETRI_ALAN = [
@@ -329,8 +329,21 @@ def _depolama_pozisyon(a, k, M):
     return out
 
 
-def akis_editoru(asamalar, surum, M, genel_saat, klasor=None):
-    """Aşama formlarını ve ekleme bölümünü çizer; düzenlenmiş aşama listesini döndürür."""
+def _baslik(a, durum):
+    """Açılır bölüm başlığı: durum simgesi, ad, tip ve yoğun gün kullanımı — hangi aşamaya bakılacağı ilk bakışta
+    görünsün."""
+    metin = f"**{_ad(a)}**  ·  {m.TIP_AD[a['tip']]}"
+    if a["id"] in durum:
+        d, kul = durum[a["id"]]
+        renk = {"OK": "green", "SINIRDA": "orange", "DARBOĞAZ": "red"}[d]
+        return f"{DURUM_SIMGE[d]} {metin}  ·  :{renk}[{m.yuzde(kul)}{' ' + d if d != 'OK' else ''}]"
+    return f"⚪ {metin}"
+
+
+def akis_editoru(asamalar, surum, M, genel_saat, klasor=None, durum=None):
+    """Aşama formlarını ve ekleme bölümünü çizer; düzenlenmiş aşama listesini döndürür.
+    durum: aşama kimliği → (durum, kullanım); başlıklarda gösterilir."""
+    durum = durum or {}
     kimlikler = [a.get("id") for a in asamalar if isinstance(a, dict)]
     yeni = []
     for no, a in enumerate(asamalar):
@@ -340,7 +353,7 @@ def akis_editoru(asamalar, surum, M, genel_saat, klasor=None):
                 st.code(m.dokum(a), language="yaml")
             yeni.append(a)
             continue
-        with st.expander(f"{_ad(a)}  —  {m.TIP_AD[a['tip']]}", key=f"acik|{a['id']}",
+        with st.expander(_baslik(a, durum), key=f"acik|{a['id']}",
                          expanded=a["id"] == st.session_state.get("son_eklenen")):
             yeni.append(asama_formu(a, f"{surum}|{a['id']}", kimlikler, M, genel_saat, klasor))
     with st.container(border=True):
@@ -364,7 +377,7 @@ def akis_editoru(asamalar, surum, M, genel_saat, klasor=None):
 
 
 # ----------------------------------------------------------------- akış şeması
-def _durumlar(an):
+def durumlar(an):
     """aşama kimliği → (en kötü durum, en yüksek kullanım)"""
     out = {}
     for r in an or []:
@@ -376,7 +389,7 @@ def _durumlar(an):
 def diyagram(asamalar, M, an):
     """Graphviz DOT metni: aşamalar kutu, bağlantılar ok. Kutu kenarı durum rengi; içinde kullanım ve günlük
     çıkış hacmi. Şema genişliğe sığdırıldığı için oklarda yalnızca dallanma oranı yazar (yatayda kısa kalsın)."""
-    durum, kimlikler = _durumlar(an), {a.get("id") for a in asamalar}
+    durum, kimlikler = durumlar(an), {a.get("id") for a in asamalar}
     s = ['digraph {', 'rankdir=LR; bgcolor="transparent"; nodesep=0.15; ranksep=0.25; pad=0.05;',
          'node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=15, '
          'fontcolor="#191919", color="#8a8a8a", penwidth=1.5, margin="0.08,0.04"];',

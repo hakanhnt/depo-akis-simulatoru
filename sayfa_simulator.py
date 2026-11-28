@@ -89,15 +89,19 @@ depo, ad = S.kaynak
 S.sec_depo, S.sec_senaryo = depo, ad
 KLASOR = k.depo_klasoru(depo)                 # SKU dosyaları bu depo klasörüne göre çözülür
 
+# Bildirim: başarılar kısa bir toast olarak, uyarı ve hatalar sayfanın üstünde kalıcı gösterilir
+bildirim = S.pop("bildirim", None)
+if bildirim and bildirim[0] == "success":
+    st.toast(bildirim[1], icon=":material/check_circle:")
+    bildirim = None
+
 with st.sidebar:
     st.header("Depo ve senaryo")
-    if S.get("bildirim"):
-        tur, metin = S.pop("bildirim")
-        getattr(st, tur)(metin)
     st.selectbox("Depo", k.depolar(), key="sec_depo", on_change=depo_degisti)
     st.selectbox("Senaryo", k.senaryolar(S.sec_depo), key="sec_senaryo", on_change=senaryo_degisti)
     kayit_yeri = st.container()
-    with st.expander("Yedekleme ve içe aktarma"):
+    st.divider()
+    with st.expander(":material/backup: Yedekleme ve içe aktarma"):
         if k.TARAYICI:
             st.caption("Senaryolarınız yalnız **bu tarayıcıda** saklanır. Tarayıcı verilerini silerseniz ya da başka "
                        "bir bilgisayara geçerseniz kaybolur — düzenli olarak yedek indirin.")
@@ -111,33 +115,47 @@ with st.sidebar:
         st.text_input("Hangi depoya", value=depo, key="yaml_depo", help="Yeni bir ad yazarsanız yeni depo oluşur")
         st.checkbox("Aynı adda varsa üzerine yaz", key="yaml_ustune")
         st.button("İçe aktar", on_click=yaml_aktar, width="stretch")
-    st.divider()
-    senaryo_adi = st.text_input("Senaryo başlığı", value=str(S.senaryo.get("senaryo_adi") or ad),
-                                key=f"{S.surum}|senaryo_adi")
-    with st.expander("Genel ayarlar", expanded=False):
-        g0 = S.senaryo.get("genel") or {}
-        genel = {p: alan(f"{S.surum}|genel.{p}", e, t, g0.get(p, v), y, v) for p, e, t, y, v in GENEL_ALAN}
-    with st.expander("Birimler ve mağazalar", expanded=False):
-        b0 = S.senaryo.get("birimler") or {}
-        birimler = {p: alan(f"{S.surum}|birimler.{p}", e, t, b0.get(p, v), y, v) for p, e, t, y, v in BIRIM_ALAN}
 
-st.title("🏭 Depo Akış Simülatörü")
-st.caption(f"**{depo} › {ad}** — {senaryo_adi}")
+baslik_yeri = st.container()                   # başlık ve kaydet en sonda, güncel senaryoyla çizilir
 ust = st.container()
-sekme_akis, sekme_oneri, sekme_sonuc, sekme_kars = st.tabs(["Akış", "Öneriler", "Sonuçlar",
-                                                            "Senaryo karşılaştırma"])
+if bildirim:
+    getattr(ust, bildirim[0])(bildirim[1])
+sekme_akis, sekme_oneri, sekme_sonuc, sekme_kars = st.tabs([
+    ":material/account_tree: Akış kurulumu", ":material/lightbulb: Öneriler", ":material/monitoring: Sonuçlar",
+    ":material/compare_arrows: Senaryo karşılaştırma"])
 
-# Formlardaki birim adları için yüklü senaryonun modeli (önbellekten); sonuçlar aşağıda güncel senaryoyla hesaplanır
+# Formlardaki birim adları ve aşama durumları için yüklü senaryonun sonucu (önbellekten); sonuçlar aşağıda güncel
+# senaryoyla yeniden hesaplanır
 try:
-    onceki = k.hesapla(m.dokum(S.senaryo), KLASOR)[0]
+    onceki, an_onceki, _ = k.hesapla(m.dokum(S.senaryo), KLASOR)
 except m.SenaryoHatasi:
-    onceki = None
+    onceki = an_onceki = None
+etiket_durum = ui_akis.durumlar(an_onceki)
+
 with sekme_akis:
     sema_yeri = st.container()
+    with st.expander(":material/tune: **Senaryo ayarları** — başlık, çalışma saatleri, verimlilik, birimler"):
+        senaryo_adi = st.text_input("Senaryo başlığı", value=str(S.senaryo.get("senaryo_adi") or ad),
+                                    key=f"{S.surum}|senaryo_adi")
+        st.markdown("**Genel**")
+        g0 = S.senaryo.get("genel") or {}
+        kolon = st.columns(3)
+        genel = {}
+        for no, (p, e, t, y, v) in enumerate(GENEL_ALAN):
+            with kolon[no % 3]:
+                genel[p] = alan(f"{S.surum}|genel.{p}", e, t, g0.get(p, v), y, v)
+        st.markdown("**Birimler ve mağazalar**")
+        b0 = S.senaryo.get("birimler") or {}
+        kolon = st.columns(4)
+        birimler = {}
+        for no, (p, e, t, y, v) in enumerate(BIRIM_ALAN):
+            with kolon[no % 4]:
+                birimler[p] = alan(f"{S.surum}|birimler.{p}", e, t, b0.get(p, v), y, v)
     st.markdown("#### Aşamalar")
-    st.caption("Her aşamayı açıp parametrelerini ve sonraki aşamalarını düzenleyin. Akış dallanabilir "
-               "(oranlarla) ve birleşebilir.")
-    asamalar = ui_akis.akis_editoru(S.senaryo["asamalar"], S.surum, onceki, genel["calisma_saatleri"], KLASOR)
+    st.caption("Bir aşamayı açıp parametrelerini ve sonraki aşamalarını düzenleyin. Başlıktaki renk aşamanın yoğun "
+               "gündeki durumunu gösterir. Akış dallanabilir (oranlarla) ve birleşebilir.")
+    asamalar = ui_akis.akis_editoru(S.senaryo["asamalar"], S.surum, onceki, genel["calisma_saatleri"], KLASOR,
+                                    etiket_durum)
 
 cfg = {"senaryo_adi": senaryo_adi, "genel": genel, "birimler": birimler, "asamalar": asamalar}
 if S.senaryo.get("aciklama"):
@@ -150,21 +168,24 @@ except m.SenaryoHatasi as e:
     M = an = sim = None
     hata_goster(e, ust)
 
+# Aşama başlıklarındaki durum renkleri bir önceki hesaptan çizildi; değiştiyse güncel haliyle bir kez daha çiz
+# (hesap önbellekte olduğundan hızlıdır; ikinci turda senaryo aynı kaldığı için döngüye girmez)
+if M is not None and ui_akis.durumlar(an) != etiket_durum:
+    st.rerun()
+
 with sema_yeri:
     st.graphviz_chart(ui_akis.diyagram(asamalar, M, an), width="stretch")
     if M is None:
         st.caption("Akışta hata var; düzeltildiğinde kutular kapasite durumuna göre renklenir.")
+    else:
+        st.caption("Kutu kenarı yoğun gündeki kapasite kullanımını gösterir: 🟢 %85 altı · 🟡 %85–100 sınırda · "
+                   "🔴 %100 ve üstü darboğaz.")
 
 if M is not None:
     with ust:
         for u in M.uyarilar:
             st.warning(u)
-        ui_sonuc.gostergeler(M, an, sim)
-        c1, c2, _ = st.columns([1, 1, 3])
-        c1.download_button("⬇ Excel raporu", excel_bayt(M, an, sim), file_name=f"{depo} - {ad}.xlsx",
-                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
-        c2.download_button("⬇ Senaryo (YAML)", cfg_yaml.encode("utf-8"), file_name=f"{ad}.yaml", mime="text/yaml",
-                           width="stretch")
+        ui_sonuc.durum_bandi(M, an, sim)
     with sekme_oneri:
         ui_oneri.oneriler_sekmesi(cfg, cfg_yaml, KLASOR)
     with sekme_sonuc:
@@ -175,24 +196,49 @@ else:
     for sekme in (sekme_oneri, sekme_sonuc, sekme_kars):
         sekme.info("Sonuçlar için önce yukarıdaki akış hatalarını düzeltin.")
 
-with kayit_yeri:                                       # güncel senaryoyla karşılaştırmak için en sonda çizilir
-    k1, k2, k3, k4 = st.columns(4)
-    k1.button("💾", help="Kaydet", on_click=k.kaydet, width="stretch", disabled=not k.degisti())
-    with k2.popover("📄", help="Farklı kaydet", width="stretch"):
+# ----------------------------------------------------------------- başlık ve kayıt (güncel senaryoyla, en sonda)
+degisti = k.degisti()
+with baslik_yeri:
+    sol, sag = st.columns([3, 2], vertical_alignment="bottom")
+    with sol:
+        st.caption(f":material/warehouse: {depo}")
+        rozet = "  :orange-badge[:material/edit: Kaydedilmemiş değişiklik]" if degisti else \
+            "  :gray-badge[:material/check: Kaydedildi]"
+        st.markdown(f"## {senaryo_adi or ad}{rozet}")
+    with sag:
+        b1, b2 = st.columns(2)
+        b1.button("Kaydet", icon=":material/save:", type="primary" if degisti else "secondary", on_click=k.kaydet,
+                  disabled=not degisti, width="stretch", key="bas_kaydet")
+        with b2.popover("Dışa aktar", icon=":material/download:", width="stretch"):
+            if M is not None:
+                st.download_button("Excel raporu", excel_bayt(M, an, sim), file_name=f"{depo} - {ad}.xlsx",
+                                   mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                   icon=":material/table_view:", width="stretch")
+            else:
+                st.caption("Excel raporu için önce akış hatalarını düzeltin.")
+            st.download_button("Senaryo dosyası (YAML)", cfg_yaml.encode("utf-8"), file_name=f"{ad}.yaml",
+                               mime="text/yaml", icon=":material/description:", width="stretch")
+
+with kayit_yeri:
+    k1, k2 = st.columns(2)
+    k1.button("Kaydet", icon=":material/save:", on_click=k.kaydet, width="stretch", disabled=not degisti,
+              key="yan_kaydet")
+    with k2.popover("Farklı kaydet", icon=":material/save_as:", width="stretch"):
         st.text_input("Depo", value=depo, key="fk_depo", help="Yeni bir ad yazarsanız yeni depo oluşur")
         st.text_input("Senaryo adı", value=f"{ad} (kopya)", key="fk_ad")
         st.checkbox("Varsa üzerine yaz", key="fk_ustune")
         st.button("Farklı kaydet", on_click=farkli_kaydet, type="primary", width="stretch")
-    with k3.popover("➕", help="Şablondan yeni senaryo", width="stretch"):
+    k3, k4 = st.columns(2)
+    with k3.popover("Yeni", icon=":material/add:", width="stretch", help="Şablondan yeni senaryo"):
         st.selectbox("Şablon", k.sablonlar(), key="yeni_sablon",
                      help="Standart DC, Cross-dock, Sadece raf, Sorter'sız manuel toplama…")
+        st.caption(k.sablon_aciklamasi(S.get("yeni_sablon") or k.sablonlar()[0]))
         st.text_input("Depo", value=depo, key="yeni_depo", help="Yeni bir ad yazarsanız yeni depo oluşur")
         st.text_input("Senaryo adı", key="yeni_ad_s")
         st.button("Oluştur", on_click=yeni_senaryo, type="primary", width="stretch")
-    with k4.popover("🗑", help="Senaryoyu sil", width="stretch"):
+    with k4.popover("Sil", icon=":material/delete:", width="stretch"):
         st.write(f"**{depo} › {ad}** silinsin mi? Dosya senaryolar/.silinenler/ klasörüne taşınır.")
         onay = st.checkbox("Evet, sil", key="sil_onay")
-        st.button("Sil", on_click=k.sil, disabled=not onay, width="stretch")
-    if k.degisti():
-        st.caption("● Kaydedilmemiş değişiklikler var")
-
+        st.button("Sil", on_click=k.sil, disabled=not onay, width="stretch", type="primary")
+    if degisti:
+        st.caption(":orange[●] Kaydedilmemiş değişiklikler var")

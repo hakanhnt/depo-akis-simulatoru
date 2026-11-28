@@ -22,16 +22,47 @@ GENEL_SAYISAL = [("genel.verimlilik", "Genel → Verimlilik"), ("genel.pik_fakto
 SAYISAL_TUR = {"pozitif", "sifir+", "tam", "tam0", "oran", "tampon", "ops:yok", "ops:giriş kadar"}
 
 
-def gostergeler(M, an, sim):
+def _liste(satirlar, en_fazla=3):
+    parca = [f"**{r['fonksiyon']}** {m.yuzde(r['kullanim'])}" for r in satirlar[:en_fazla]]
+    if len(satirlar) > en_fazla:
+        parca.append(f"{len(satirlar) - en_fazla} diğer")
+    return ", ".join(parca)
+
+
+def durum_bandi(M, an, sim):
+    """Sayfanın üstünde tek cümlelik karar: akış yetiyor mu, yetmiyorsa nerede ve ne yapmalı; altında ana göstergeler."""
     oz = m.ozet(M, an, sim)
+    sirali = sorted(an, key=lambda r: -r["kullanim"])
+    darbo = [r for r in sirali if r["durum"] == "DARBOĞAZ"]
+    sinir = [r for r in sirali if r["durum"] == "SINIRDA"]
+    sevk = ("" if oz["sevk_bitis"] else
+            f" Günlük sevkiyat vardiya içinde tamamlanamıyor ({m.yuzde(oz['sevk_orani'])}).")
+    if darbo:
+        st.error(f"**Yoğun günde {len(darbo)} darboğaz var:** {_liste(darbo)}.{sevk}  \n"
+                 "Ölçülmüş çözüm planı **Öneriler** sekmesinde; ayrıntılar **Sonuçlar** sekmesinde.",
+                 icon=":material/report:")
+    elif sinir or sevk:
+        st.warning((f"**Darboğaz yok, ancak {len(sinir)} fonksiyon sınırda:** {_liste(sinir)}. Yoğun günlerde pay "
+                    "az; **Öneriler** sekmesinde hedef kullanımı düşürerek seçenekleri görün." if sinir else
+                    "**Darboğaz yok.**") + sevk, icon=":material/warning:")
+    else:
+        st.success(f"**Akış kapasite içinde.** En yüksek kullanım {_liste(sirali, 1)}; tüm fonksiyonlar %85'in "
+                   "altında.", icon=":material/check_circle:")
+    gostergeler(M, an, sim, oz)
+
+
+def gostergeler(M, an, sim, oz=None):
+    oz = oz or m.ozet(M, an, sim)
     to, en = oz["tir"], oz["kritik"]
     c = st.columns(5)
-    c[0].metric("Sevkiyat", m.yuzde(oz["sevk_orani"]),
+    c[0].metric("Sevkiyat", m.yuzde(oz["sevk_orani"]), border=True,
                 help="Sevkiyat aşamalarından en düşük tamamlanma oranı (günlük hacme göre)")
-    c[1].metric("Sevk bitişi", m.saat(oz["sevk_bitis"]) if oz["sevk_bitis"] else "Tamamlanamadı")
-    c[2].metric("Maks. tır bekleme", f"{to['maks_bekleme']:.0f} dk", help=f"Ortalama {to['ort_bekleme']:.0f} dk")
-    c[3].metric("En kritik", m.yuzde(en["kullanim"]), help=en["fonksiyon"])
-    c[4].metric("Darboğaz", f"{oz['darbogaz']} fonksiyon")
+    c[1].metric("Sevk bitişi", m.saat(oz["sevk_bitis"]) if oz["sevk_bitis"] else "Tamamlanamadı", border=True,
+                help="Son sevkiyat aşamasının günlük hacmi bitirdiği saat")
+    c[2].metric("Maks. tır bekleme", f"{to['maks_bekleme']:.0f} dk", border=True,
+                help=f"Rampa boşalmasını bekleyen tırların en uzun beklemesi; ortalama {to['ort_bekleme']:.0f} dk")
+    c[3].metric("En kritik", m.yuzde(en["kullanim"]), border=True, help=f"{en['fonksiyon']} — yoğun gün kullanımı")
+    c[4].metric("Darboğaz", f"{oz['darbogaz']} fonksiyon", border=True, help="Kullanımı %100 ve üstü olan fonksiyonlar")
     st.caption(f"**Akış:** {rapor.akis_ozeti(M)}  ·  En kritik: **{en['fonksiyon']}**")
 
 

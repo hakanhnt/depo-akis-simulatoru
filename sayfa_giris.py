@@ -70,16 +70,18 @@ gorsel.serit()
 st.subheader("Nasıl kullanılır?")
 gorsel.rota([
     ("Senaryoyu seçin",
-     "Simülatörün sol menüsünden depo ve senaryoyu açın. 💾 kaydeder, 📄 kopyalar, ➕ şablondan yeni senaryo "
-     "açar, 🗑 siler (dosya <code>.silinenler</code> klasörüne taşınır)."),
+     "Simülatörün sol menüsünden depo ve senaryoyu açın. Aynı yerde <strong>Kaydet</strong>, <strong>Farklı "
+     "kaydet</strong>, şablondan <strong>Yeni</strong> senaryo ve <strong>Sil</strong> düğmeleri var (silinen dosya "
+     "<code>.silinenler</code> klasörüne taşınır)."),
     ("Akışı kurun",
-     "<strong>Akış</strong> sekmesinde aşama ekleyin; <em>şu aşamadan sonra</em> seçerseniz araya girer. "
+     "<strong>Akış kurulumu</strong> sekmesinde aşama ekleyin; <em>şu aşamadan sonra</em> seçerseniz araya girer. "
      "<strong>Sonraki aşamalar</strong> tablosunda akışı oranlarla bölün, örneğin %40 raf, %60 ASRS."),
     ("Rakamları girin",
      "Aşama kutusunda kaynak sayısı, hız, bekleme alanı ve çalışma saatleri. Verimlilik, pik faktörü ve "
-     "birimler sol menüde. Her değişiklikte sonuçlar yenilenir."),
+     "birimler <em>Senaryo ayarları</em> bölümünde. Her değişiklikte sonuçlar yenilenir."),
     ("Sonuçları okuyun",
-     "Üstteki göstergeler sevk oranını, bitiş saatini, en uzun tır beklemesini ve en kritik istasyonu verir. "
+     "Üstteki renkli bant akışın yetip yetmediğini tek cümleyle söyler; göstergeler sevk oranını, bitiş "
+     "saatini, en uzun tır beklemesini ve en kritik istasyonu verir. "
      "<strong>Sonuçlar</strong> sekmesinde grafikler ve tablolar var."),
     ("Önerileri uygulayın",
      "<strong>Öneriler</strong> sekmesindeki plan darboğazları en kötüsünden başlayarak çözer; her alternatifin "
@@ -88,7 +90,8 @@ gorsel.rota([
      "<strong>Senaryo karşılaştırma</strong> sekmesinde bir parametreye birkaç değer verin, örneğin 20, 22, 24 "
      "istasyon; sonuçlar yan yana çıkar."),
     ("Kaydedin ve paylaşın",
-     "💾 ile kaydedin. Excel raporu tüm tabloları, YAML dosyası senaryonun kendisini indirir. Tüm depoları "
+     "<strong>Kaydet</strong> ile kaydedin. <strong>Dışa aktar</strong> menüsü Excel raporunu (tüm tablolar) ve "
+     "senaryonun YAML dosyasını indirir. Tüm depoları "
      "<em>Yedekleme ve içe aktarma</em> bölümünden ZIP olarak yedekleyin."),
 ])
 
@@ -115,8 +118,8 @@ with k1:
         "| Depolama | Yerleştirme + stok + çekme; ekipman ikisini paylaşır | Palet rafı (forklift), ASRS (vinç) |\n"
         "| Sorter | Dalgalı ayrıştırma; dalga = mağaza ÷ oluk | Ürün veya koli sorter |\n"
         "| Sevkiyat | Akışın sonu; çıkış rampalarında yükleme | Mağaza sevkiyatı, koli sevkiyatı |")
-    st.markdown("**Birimler** — ürün, koli, palet, mağaza kolisi. Dönüşüm oranları *Birimler ve mağazalar* "
-                "bölümündedir. Yalnız **İşlem** aşaması birimi değiştirir (ör. paletleme: koli → palet); "
+    st.markdown("**Birimler** — ürün, koli, palet, mağaza kolisi. Dönüşüm oranları *Akış kurulumu › Senaryo "
+                "ayarları* bölümündedir. Yalnız **İşlem** aşaması birimi değiştirir (ör. paletleme: koli → palet); "
                 "depolama, sorter ve sevkiyat önceki aşamadan gelen birimle çalışır.")
 with k2:
     st.markdown("**İki hesap birlikte yapılır**")
@@ -155,7 +158,7 @@ SSS = [
     ("Saatleri nasıl yazmalıyım? Gece vardiyası olur mu?",
      "Saatler `SS:DD` biçimindedir (ör. `06:00`, `22:30`, gün sonu için `24:00`). Bitiş başlangıçtan önceyse "
      "vardiya gece yarısını geçer: `22:00 → 06:00`. Vardiya simülasyon süresinin dışına taşarsa uygulama uyarır; "
-     "o zaman *Genel ayarlar › Simülasyon süresi*ni artırın."),
+     "o zaman *Senaryo ayarları › Simülasyon süresi*ni artırın."),
     ("Analitikte darboğaz görünüyor ama simülasyonda sevkiyat bitiyor. Hangisi doğru?",
      "İkisi farklı soruları yanıtlar. Analitik **yoğun günü** (pik faktörüyle) değerlendirir; simülasyon "
      "**ortalama günü** oynatır. Ortalama gün yetişse bile yoğun günde yetişmeyecek fonksiyonlar darboğaz olarak "
@@ -169,7 +172,7 @@ SSS = [
      "geliyor — bu durumda araya birimi dönüştüren bir İşlem aşaması ekleyin."),
     ("Uygulanan bir öneriyi nasıl geri alırım?",
      "Kaydetmediyseniz sol menüden aynı senaryoyu yeniden seçmeniz (ya da başka bir senaryoya geçip dönmeniz) "
-     "dosyadaki son hâli açar. Kaydettiyseniz eski hâl için önce 📄 farklı kaydet ile kopya almak iyi bir alışkanlıktır."),
+     "dosyadaki son hâli açar. Kaydettiyseniz eski hâl için önce **Farklı kaydet** ile kopya almak iyi bir alışkanlıktır."),
     ("Dosyalarım nerede?",
      ("Uygulama tamamen tarayıcınızda çalışır; verileriniz sunucuya gönderilmez. Senaryolar ve SKU dosyaları **bu "
       "tarayıcının** yerel deposunda (IndexedDB) saklanır: aynı bilgisayar ve tarayıcıda kalıcıdır, ama tarayıcı "
@@ -177,8 +180,8 @@ SSS = [
       "sayfasındaki *Yedekleme ve içe aktarma* bölümünden tüm depoları ZIP olarak indirip başka bir tarayıcıda geri "
       "yükleyebilirsiniz.") if k.TARAYICI else
      (f"Senaryolar `{k.SENARYO_DIR}` altında `<depo>/<senaryo>.yaml` olarak durur; silinenler `.silinenler` "
-      f"klasörüne taşınır. Şablonlar `{k.SABLON_DIR}` klasöründedir; buraya eklediğiniz YAML dosyaları ➕ "
-      f"listesinde şablon olarak görünür. Simülatör sayfasındaki *Yedekleme ve içe aktarma* bölümünden ZIP yedek "
+      f"klasörüne taşınır. Şablonlar `{k.SABLON_DIR}` klasöründedir; buraya eklediğiniz YAML dosyaları **Yeni** "
+      f"menüsünde şablon olarak görünür. Simülatör sayfasındaki *Yedekleme ve içe aktarma* bölümünden ZIP yedek "
       f"alabilirsiniz.")),
     ("Uygulamayı nasıl açıp kapatırım?",
      ("Bu adresi tarayıcıda açmanız yeterli. İlk açılışta Python çalışma ortamı indirildiği için yükleme biraz sürer; "
