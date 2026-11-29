@@ -11,6 +11,7 @@ import pytest
 
 import motor as m
 import ui_akis
+import ui_sema
 
 
 # ----------------------------------------------------------------- aşama silme
@@ -153,6 +154,58 @@ class TestDiyagram:
                     {"id": "b", "tip": "islem", "ad": "B"}]
         dot = ui_akis.diyagram(asamalar, None, [])
         assert '"a" -> "b" [label=""]' in dot
+
+
+# ----------------------------------------------------------------- şemadan seçim (tıklanabilir kutular)
+class TestSemaSecim:
+    ASAMALAR = [{"id": "a", "tip": "islem", "ad": 'Paket "hızlı"', "cikis": [{"hedef": "b", "oran": 1.0}]},
+                {"id": "b", "tip": "sevkiyat", "ad": "B"},
+                {"id": "x", "tip": "bilinmeyen", "ad": "X"}]
+
+    @staticmethod
+    def _dugum(dot, kimlik):
+        return next(s for s in dot.splitlines() if s.startswith(f'"{kimlik}" ['))
+
+    def test_varsayilan_sema_tiklanamaz(self):
+        """Giriş sayfasındaki önizleme tıklanmaz: sınıf ve ipucu eklenmez."""
+        dot = ui_akis.diyagram(self.ASAMALAR, None, [])
+        assert "class=" not in dot and "tooltip=" not in dot
+
+    def test_gecerli_kutular_tiklanabilir(self):
+        dot = ui_akis.diyagram(self.ASAMALAR, None, [], tiklanabilir=True)
+        assert 'class="asama"' in self._dugum(dot, "a") and 'class="asama"' in self._dugum(dot, "b")
+        assert "class=" not in self._dugum(dot, "x")          # geçersiz aşamanın formu yok, tıklanmaz
+
+    def test_ipucundaki_tirnak_kacirilir(self):
+        dot = ui_akis.diyagram(self.ASAMALAR, None, [], tiklanabilir=True)
+        assert r'tooltip="Paket \"hızlı\" — parametreleri düzenlemek için tıklayın"' in self._dugum(dot, "a")
+
+    def test_secili_kutu_vurgulanir(self, sablon_yolu):
+        cfg = m.yukle(sablon_yolu("Standart DC"))
+        M = m.kur(cfg, sablon_yolu("Standart DC").parent)
+        an = m.analitik(M)
+        hedef = cfg["asamalar"][1]["id"]
+        dot = ui_akis.diyagram(cfg["asamalar"], M, an, secili=hedef, tiklanabilir=True)
+        satir = self._dugum(dot, hedef)
+        assert 'class="asama secili"' in satir and "fillcolor=" in satir
+        d, _ = ui_akis.durumlar(an)[hedef]
+        assert f'color="{ui_akis.DURUM_RENK[d]}"' in satir     # kenar rengi durumu göstermeye devam eder
+        assert dot.count("secili") == 1
+
+    def test_durumsuz_secili_kutu_mavi_kenar_alir(self):
+        dot = ui_akis.diyagram(self.ASAMALAR, None, [], secili="b", tiklanabilir=True)
+        assert f'color="{ui_akis.SERI_RENK}"' in self._dugum(dot, "b")
+
+    def test_tiklama_secer_ayni_kutu_kapatir(self):
+        assert ui_sema.secim_sonrasi(None, "a") == "a"
+        assert ui_sema.secim_sonrasi("a", "b") == "b"
+        assert ui_sema.secim_sonrasi("a", "a") is None
+        assert ui_sema.secim_sonrasi("a", None) == "a"         # boş tetik seçimi değiştirmez
+
+    def test_bilesen_js_sinif_ve_tetik_adiyla_uyumlu(self):
+        """JS'in dinlediği sınıf ve tetik adı Python tarafıyla aynı olmalı."""
+        assert "g.node.asama" in ui_sema._TIK_JS and '"secilen"' in ui_sema._TIK_JS
+        assert "on_secilen_change" in Path("ui_sema.py").read_text(encoding="utf-8")
 
 
 # ----------------------------------------------------------------- etiketler

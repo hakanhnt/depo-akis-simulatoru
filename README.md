@@ -15,6 +15,8 @@ Uygulama iki şekilde çalışır:
 - **Serbest akış kurucu** — Tır kabul, işlem (paletleme, palet bozma, seçim, toplama, paketleme…), depolama (raf / ASRS),
   sorter ve sevkiyat aşamalarından akışı kurun. Akış oranlarla dallanabilir ve birleşebilir; birimler (ürün, koli, palet,
   mağaza kolisi) otomatik dönüştürülür. Döngü, %100 etmeyen oran, bağlanmamış aşama ve birim uyuşmazlığı yakalanır.
+  Akış şemasında bir kutuya tıklayınca o aşamanın parametreleri şemanın hemen altında açılır; her değişiklikte şema
+  kapasite durumuyla birlikte anında güncellenir.
 - **İki hesap birlikte** — Analitik kapasite (yoğun gün, pik faktörüyle) ve 1 dakikalık adımlarla simülasyon (tır
   beklemeleri, tampon dolulukları, blokajlar, bitiş saatleri).
 - **Darboğaz önerileri** — Her darboğaz için alternatifler (kaynak, hız, süre, yerleşim…); her biri senaryoya uygulanıp

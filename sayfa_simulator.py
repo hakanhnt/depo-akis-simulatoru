@@ -10,6 +10,7 @@ import kutuphane as k
 import motor as m
 import ui_akis
 import ui_oneri
+import ui_sema
 import ui_sonuc
 from ui_ortak import alan, hata_goster
 
@@ -134,6 +135,7 @@ etiket_durum = ui_akis.durumlar(an_onceki)
 
 with sekme_akis:
     sema_yeri = st.container()
+    panel_yeri = st.container()                # şemada tıklanan aşamanın formu (ui_akis.akis_editoru doldurur)
     with st.expander(":material/tune: **Senaryo ayarları** — başlık, çalışma saatleri, verimlilik, birimler"):
         senaryo_adi = st.text_input("Senaryo başlığı", value=str(S.senaryo.get("senaryo_adi") or ad),
                                     key=f"{S.surum}|senaryo_adi")
@@ -152,10 +154,11 @@ with sekme_akis:
             with kolon[no % 4]:
                 birimler[p] = alan(f"{S.surum}|birimler.{p}", e, t, b0.get(p, v), y, v)
     st.markdown("#### Aşamalar")
-    st.caption("Bir aşamayı açıp parametrelerini ve sonraki aşamalarını düzenleyin. Başlıktaki renk aşamanın yoğun "
-               "gündeki durumunu gösterir. Akış dallanabilir (oranlarla) ve birleşebilir.")
+    st.caption("Şemada bir kutuya tıklayın ya da aşağıdan bir aşamayı açıp parametrelerini ve sonraki aşamalarını "
+               "düzenleyin. Başlıktaki renk aşamanın yoğun gündeki durumunu gösterir. Akış dallanabilir (oranlarla) "
+               "ve birleşebilir.")
     asamalar = ui_akis.akis_editoru(S.senaryo["asamalar"], S.surum, onceki, genel["calisma_saatleri"], KLASOR,
-                                    etiket_durum)
+                                    etiket_durum, panel_yeri)
 
 cfg = {"senaryo_adi": senaryo_adi, "genel": genel, "birimler": birimler, "asamalar": asamalar}
 if S.senaryo.get("aciklama"):
@@ -174,12 +177,16 @@ if M is not None and ui_akis.durumlar(an) != etiket_durum:
     st.rerun()
 
 with sema_yeri:
-    st.graphviz_chart(ui_akis.diyagram(asamalar, M, an), width="stretch")
+    with st.container(gap=None):               # tıklama bileşeni görünmez; şemayla arasına boşluk girmesin
+        st.graphviz_chart(ui_akis.diyagram(asamalar, M, an, S.get("secili_asama"), tiklanabilir=True),
+                          width="stretch")
+        ui_sema.sema_tiklama()
+    tikla = " **Bir kutuya tıklayın:** o aşamanın parametreleri şemanın hemen altında açılır."
     if M is None:
-        st.caption("Akışta hata var; düzeltildiğinde kutular kapasite durumuna göre renklenir.")
+        st.caption("Akışta hata var; düzeltildiğinde kutular kapasite durumuna göre renklenir." + tikla)
     else:
         st.caption("Kutu kenarı yoğun gündeki kapasite kullanımını gösterir: 🟢 %85 altı · 🟡 %85–100 sınırda · "
-                   "🔴 %100 ve üstü darboğaz.")
+                   "🔴 %100 ve üstü darboğaz." + tikla)
 
 if M is not None:
     with ust:

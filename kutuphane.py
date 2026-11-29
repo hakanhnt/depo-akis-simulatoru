@@ -85,7 +85,8 @@ def yukle(depo, ad):
         return
     cfg.setdefault("asamalar", [])
     st.session_state.update(senaryo=cfg, kayitli=copy.deepcopy(cfg), kaynak=(depo, ad),
-                            surum=st.session_state.get("surum", 0) + 1, sec_depo=depo, sec_senaryo=ad)
+                            surum=st.session_state.get("surum", 0) + 1, sec_depo=depo, sec_senaryo=ad,
+                            secili_asama=None)        # şemada açık aşama paneli yeni senaryoda kapanır
 
 
 def normal(x):

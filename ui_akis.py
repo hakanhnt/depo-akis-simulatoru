@@ -9,7 +9,8 @@ import streamlit as st
 import depo_bilimi as bilim
 import motor as m
 import ui_ikmal
-from ui_ortak import DURUM_RENK, DURUM_SIMGE, alan
+from ui_ortak import DURUM_RENK, DURUM_SIMGE, SERI_RENK, alan
+from ui_sema import secimi_kapat
 
 # Depolama: çevrim süresi raf ölçülerinden (kitap Bölüm 12.3) — (anahtar, etiket, tür, yardım, varsayılan)
 GEOMETRI_ALAN = [
@@ -340,22 +341,49 @@ def _baslik(a, durum):
     return f"⚪ {metin}"
 
 
-def akis_editoru(asamalar, surum, M, genel_saat, klasor=None, durum=None):
+def _gecerli(a):
+    return isinstance(a, dict) and a.get("tip") in PARAMS and isinstance(a.get("id"), str)
+
+
+def _secili_panel(a, k, kimlikler, M, genel_saat, klasor, durum):
+    """Şemada tıklanan aşamanın formu: şemanın hemen altında, çerçeveli bir panelde."""
+    with st.container(border=True):
+        c1, c2 = st.columns([5, 1], vertical_alignment="center")
+        c1.markdown(f":material/edit: {_baslik(a, durum)}")
+        c2.button("Kapat", icon=":material/close:", key=k + ".panel_kapat", on_click=secimi_kapat, width="stretch",
+                  help="Paneli kapatır; aşama aşağıdaki listede düzenlenmeye devam eder")
+        return asama_formu(a, k, kimlikler, M, genel_saat, klasor)
+
+
+def akis_editoru(asamalar, surum, M, genel_saat, klasor=None, durum=None, panel=None):
     """Aşama formlarını ve ekleme bölümünü çizer; düzenlenmiş aşama listesini döndürür.
-    durum: aşama kimliği → (durum, kullanım); başlıklarda gösterilir."""
+    durum: aşama kimliği → (durum, kullanım); başlıklarda gösterilir.
+    panel: şemada seçilen aşamanın formunun çizileceği yer (verilmezse seçim yok sayılır)."""
     durum = durum or {}
     kimlikler = [a.get("id") for a in asamalar if isinstance(a, dict)]
+    secili = st.session_state.get("secili_asama")
+    if secili is not None and secili not in {a["id"] for a in asamalar if _gecerli(a)}:
+        st.session_state.secili_asama = secili = None      # silinmiş ya da geçersiz aşama: seçimi bırak
     yeni = []
     for no, a in enumerate(asamalar):
-        if not isinstance(a, dict) or a.get("tip") not in PARAMS or not isinstance(a.get("id"), str):
+        if not _gecerli(a):
             with st.expander(f"⚠️ Geçersiz aşama ({no + 1}. sırada)", expanded=True):
                 st.caption("Tipi veya kimliği tanınmıyor; dosyayı düzeltin ya da aşamayı silin.")
                 st.code(m.dokum(a), language="yaml")
             yeni.append(a)
             continue
+        k = f"{surum}|{a['id']}"
+        # Başlık ve açılış bayrağı seçimden bağımsız: değişselerdi Streamlit bölümü yeni sayıp kapatırdı
         with st.expander(_baslik(a, durum), key=f"acik|{a['id']}",
                          expanded=a["id"] == st.session_state.get("son_eklenen")):
-            yeni.append(asama_formu(a, f"{surum}|{a['id']}", kimlikler, M, genel_saat, klasor))
+            if panel is None or a["id"] != secili:
+                yeni.append(asama_formu(a, k, kimlikler, M, genel_saat, klasor))
+                continue
+            st.info("Bu aşama şu an akış şemasının hemen altındaki panelde düzenleniyor.", icon=":material/edit:")
+            st.button("Paneli kapat, burada düzenle", icon=":material/close:", key=k + ".panel_kapat_liste",
+                      on_click=secimi_kapat)
+        with panel:                                        # form tek yerde çizilir: şemanın altındaki panelde
+            yeni.append(_secili_panel(a, k, kimlikler, M, genel_saat, klasor, durum))
     with st.container(border=True):
         st.markdown("**➕ Aşama ekle**")
         c1, c2, c3, c4 = st.columns([2, 2, 2, 1])
@@ -386,9 +414,16 @@ def durumlar(an):
     return out
 
 
-def diyagram(asamalar, M, an):
+def _dot_metin(x):
+    """DOT çift tırnaklı değer için kaçış"""
+    return str(x).replace("\\", "\\\\").replace('"', '\\"')
+
+
+def diyagram(asamalar, M, an, secili=None, tiklanabilir=False):
     """Graphviz DOT metni: aşamalar kutu, bağlantılar ok. Kutu kenarı durum rengi; içinde kullanım ve günlük
-    çıkış hacmi. Şema genişliğe sığdırıldığı için oklarda yalnızca dallanma oranı yazar (yatayda kısa kalsın)."""
+    çıkış hacmi. Şema genişliğe sığdırıldığı için oklarda yalnızca dallanma oranı yazar (yatayda kısa kalsın).
+    tiklanabilir: geçerli aşama kutuları "asama" sınıfı ve ipucu alır (ui_sema.sema_tiklama bu sınıfı dinler);
+    secili: vurgulanan (panelde açık) aşamanın kimliği."""
     durum, kimlikler = durumlar(an), {a.get("id") for a in asamalar}
     s = ['digraph {', 'rankdir=LR; bgcolor="transparent"; nodesep=0.15; ranksep=0.25; pad=0.05;',
          'node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Helvetica", fontsize=15, '
@@ -411,7 +446,17 @@ def diyagram(asamalar, M, an):
             satirlar.append(f"{html.escape(m.yuzde(kul))} {d}")
             renk, kalin = DURUM_RENK[d], 3
         etiket = "<br/>".join([satirlar[0]] + [f"<font point-size='12'>{x}</font>" for x in satirlar[1:]])
-        s.append(f'"{i}" [label=<{etiket}>, color="{renk}", penwidth={kalin}];')
+        ek = ""
+        if tiklanabilir and _gecerli(a):
+            sinif = "asama secili" if i == secili else "asama"
+            ipucu = f"{_ad(a)} — " + ("paneli kapatmak için tıklayın" if i == secili
+                                      else "parametreleri düzenlemek için tıklayın")
+            ek = f', class="{sinif}", tooltip="{_dot_metin(ipucu)}"'
+            if i == secili:
+                ek += ', fillcolor="#dcebfd"'
+                if i not in durum:
+                    renk, kalin = SERI_RENK, 3
+        s.append(f'"{i}" [label=<{etiket}>, color="{renk}", penwidth={kalin}{ek}];')
     for a in asamalar:
         cikis = [c for c in a.get("cikis") or [] if isinstance(c, dict) and c.get("hedef") in kimlikler]
         for c in cikis:
