@@ -245,16 +245,29 @@ class Model:
         return dict(toplama=toplama, rezerv=r["rezerv_satir"] * (ik.get("toplama_tasarrufu_sn") or 0) / 3600,
                     ikmal=r["secili_ikmal"] * ik["ikmal_suresi_dk"] / 60)
 
+    def ikmal_yetisme_orani(self, i):
+        """İkmal personelinin gerekli ikmal işini bitirip bitiremediği (0–1).
+        İkmalci yetersizse ön alan boşalır ve toplama yavaşlar (Bölüm 8.2–8.3)."""
+        if i not in self.ikmal:
+            return 1.0
+        y, a = self.ikmal_yuku(i), self.asama[i]
+        if y["ikmal"] <= 0:
+            return 1.0
+        kap = a["ikmal"]["ikmalci_sayisi"] * self.efektif_saat(i)
+        return min(1.0, kap / y["ikmal"])
+
     def toplama_faktoru(self, i):
-        """Simülasyonda işlem kapasitesinin etkin payı: ekip düzeni × rezervden toplama ek süresi × ikmalin
-        yetişme oranı (ikmalci yetmezse ön alan boşalır, toplama o oranda yavaşlar)."""
+        """İşlem aşamasının etkin kapasite payı: ekip düzeni × rezervden toplama ek süresi × ikmalin
+        yetişme oranı (ikmalci yetmezse ön alan boşalır, toplama o oranda yavaşlar).
+
+        Analitik hesapta da aynı çarpan kullanılır; aksi halde analitik ile simülasyon ikmalci
+        yetersizken ayrışır (bkz. motor.analitik)."""
         f = self.ekip_faktoru(i)
         if i not in self.ikmal:
             return f
-        y, a = self.ikmal_yuku(i), self.asama[i]
+        y = self.ikmal_yuku(i)
         f *= y["toplama"] / (y["toplama"] + y["rezerv"]) if y["toplama"] + y["rezerv"] > 0 else 1.0
-        kap = a["ikmal"]["ikmalci_sayisi"] * self.efektif_saat(i)
-        return f * (min(1.0, kap / y["ikmal"]) if y["ikmal"] > 0 else 1.0)
+        return f * self.ikmal_yetisme_orani(i)
 
     def stok(self, i):
         """Depolama: ortalama stok (Little Yasası: akış × bekleme günü) ve pozisyon ihtiyacı."""
@@ -288,6 +301,27 @@ class Model:
 def sku_yolu(dosya, klasor=None):
     yol = Path(dosya)
     return yol if yol.is_absolute() or klasor is None else Path(klasor) / yol
+
+
+def sku_imzasi(cfg, klasor=None):
+    """Senaryodaki SKU dosyalarının içerik imzası (dosya yolu + boyut + değişiklik zamanı).
+
+    Hesapların önbelleklenebilmesi için gereklidir: senaryo YAML'ı SKU dosyasının *içeriğini* içermez, bu
+    yüzden aynı adla yeni bir SKU yüklendiğinde yalnız YAML'a bakıp önbelleği yeniden kullanmak bayat
+    sonuç verir. Bu imza, SKU dosyaları değiştiğinde önbellek anahtarını değiştirir."""
+    parcalar = []
+    for a in cfg.get("asamalar") or []:
+        ik = a.get("ikmal") if isinstance(a, dict) else None
+        dosya = ik.get("sku_dosyasi") if isinstance(ik, dict) else None
+        if not dosya:
+            continue
+        yol = sku_yolu(dosya, klasor)
+        try:
+            st = yol.stat()
+            parcalar.append(f"{dosya}:{st.st_size}:{st.st_mtime_ns}")
+        except OSError:
+            parcalar.append(f"{dosya}:yok")
+    return "|".join(sorted(parcalar))
 
 
 def kur(cfg, klasor=None):

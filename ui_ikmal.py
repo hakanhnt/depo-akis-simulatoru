@@ -114,7 +114,7 @@ def form(a, k, klasor):
 def sonuc(M):
     """Sonuçlar sekmesi: ön alan ikmali özeti, strateji karşılaştırması ve SKU yerleşim planı."""
     for i, r in M.ikmal.items():
-        a, ik = M.asama[i], M.asama[i]["ikmal"]
+        ik = M.asama[i]["ikmal"]
         with st.expander(f"Ön alan ikmali — {M.ad(i)} (kitap Bölüm 8)", expanded=False):
             dk = ik["ikmal_suresi_dk"]
             c = st.columns(4)

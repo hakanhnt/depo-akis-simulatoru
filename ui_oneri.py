@@ -11,7 +11,7 @@ HEDEFLER = [0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
 
 
 @st.cache_data(show_spinner=False, max_entries=32)
-def _hesapla(cfg_yaml, hedef, sinirdakiler, klasor):
+def _hesapla(cfg_yaml, hedef, sinirdakiler, klasor, sku_imzasi=""):
     cfg = yaml.safe_load(cfg_yaml)
     return o.plan(cfg, hedef, sinirdakiler, klasor=klasor), o.fonksiyon_onerileri(cfg, hedef, klasor)
 
@@ -71,7 +71,7 @@ def oneriler_sekmesi(cfg, cfg_yaml, klasor=None):
         sinir = st.toggle("Sınırdaki fonksiyonları da hedefe indir", key="oneri_sinir",
                           help="Kapalıysa plan yalnız darboğazları (%100 ve üstü) çözer.")
     try:
-        plan, f = _hesapla(cfg_yaml, hedef, sinir, klasor)
+        plan, f = _hesapla(cfg_yaml, hedef, sinir, klasor, m.sku_imzasi(cfg, klasor))
     except m.SenaryoHatasi as e:
         st.error(str(e))
         return

@@ -175,8 +175,10 @@ def acik_senaryo_yoksa_yukle():
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
-def hesapla(cfg_yaml, klasor=None):
-    """klasor: SKU dosyası gibi göreli yolların çözüleceği depo klasörü (önbellek anahtarına da girer)."""
+def hesapla(cfg_yaml, klasor=None, sku_imzasi=""):
+    """klasor: SKU dosyası gibi göreli yolların çözüleceği depo klasörü (önbellek anahtarına da girer).
+    sku_imzasi: SKU dosyalarının içerik imzası (akis_model.sku_imzasi). Aynı adla yeni SKU yüklendiğinde
+    önbelleğin bayat kalmasını önler."""
     M = m.kur(yaml.safe_load(cfg_yaml), klasor)
     return M, m.analitik(M), m.simule(M)
 
@@ -229,9 +231,9 @@ def yedekten_yukle(icerik, ustune=False):
             veri = z.read(bilgi)
             if hedef.suffix == ".yaml":
                 try:
-                    if not isinstance(m.yaml.safe_load(veri.decode("utf-8")), dict):
+                    if not isinstance(yaml.safe_load(veri.decode("utf-8")), dict):
                         raise ValueError
-                except (ValueError, UnicodeDecodeError, m.yaml.YAMLError):
+                except (ValueError, UnicodeDecodeError, yaml.YAMLError):
                     reddedilen += 1
                     continue
             hedef.parent.mkdir(parents=True, exist_ok=True)
@@ -243,8 +245,8 @@ def yedekten_yukle(icerik, ustune=False):
 def yaml_ice_aktar(icerik, dosya_adi, depo, ustune=False):
     """Tek bir senaryo YAML dosyasını depoya ekler ve açar."""
     try:
-        cfg = m.yaml.safe_load(icerik.decode("utf-8"))
-    except (UnicodeDecodeError, m.yaml.YAMLError) as e:
+        cfg = yaml.safe_load(icerik.decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError) as e:
         bildir("error", f"YAML okunamadı: {e}")
         return False
     if not isinstance(cfg, dict) or "asamalar" not in cfg:

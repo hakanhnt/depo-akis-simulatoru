@@ -127,7 +127,7 @@ sekme_akis, sekme_oneri, sekme_sonuc, sekme_kars = st.tabs([
 # Formlardaki birim adları ve aşama durumları için yüklü senaryonun sonucu (önbellekten); sonuçlar aşağıda güncel
 # senaryoyla yeniden hesaplanır
 try:
-    onceki, an_onceki, _ = k.hesapla(m.dokum(S.senaryo), KLASOR)
+    onceki, an_onceki, _ = k.hesapla(m.dokum(S.senaryo), KLASOR, m.sku_imzasi(S.senaryo, KLASOR))
 except m.SenaryoHatasi:
     onceki = an_onceki = None
 etiket_durum = ui_akis.durumlar(an_onceki)
@@ -163,7 +163,7 @@ if S.senaryo.get("aciklama"):
 S.senaryo = cfg
 cfg_yaml = m.dokum(cfg)
 try:
-    M, an, sim = k.hesapla(cfg_yaml, KLASOR)
+    M, an, sim = k.hesapla(cfg_yaml, KLASOR, m.sku_imzasi(cfg, KLASOR))
 except m.SenaryoHatasi as e:
     M = an = sim = None
     hata_goster(e, ust)

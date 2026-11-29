@@ -56,14 +56,20 @@ def gostergeler(M, an, sim, oz=None):
     to, en = oz["tir"], oz["kritik"]
     c = st.columns(5)
     c[0].metric("Sevkiyat", m.yuzde(oz["sevk_orani"]), border=True,
-                help="Sevkiyat aşamalarından en düşük tamamlanma oranı (günlük hacme göre)")
+                help="Sevkiyat aşamalarından en düşük tamamlanma oranı (günlük hacme göre). "
+                     "**Simülasyondan** gelir: ortalama bir gün oynatılır (pik faktörü uygulanmaz).")
     c[1].metric("Sevk bitişi", m.saat(oz["sevk_bitis"]) if oz["sevk_bitis"] else "Tamamlanamadı", border=True,
-                help="Son sevkiyat aşamasının günlük hacmi bitirdiği saat")
+                help="Son sevkiyat aşamasının günlük hacmi bitirdiği saat (simülasyon, ortalama gün)")
     c[2].metric("Maks. tır bekleme", f"{to['maks_bekleme']:.0f} dk", border=True,
                 help=f"Rampa boşalmasını bekleyen tırların en uzun beklemesi; ortalama {to['ort_bekleme']:.0f} dk")
-    c[3].metric("En kritik", m.yuzde(en["kullanim"]), border=True, help=f"{en['fonksiyon']} — yoğun gün kullanımı")
-    c[4].metric("Darboğaz", f"{oz['darbogaz']} fonksiyon", border=True, help="Kullanımı %100 ve üstü olan fonksiyonlar")
-    st.caption(f"**Akış:** {rapor.akis_ozeti(M)}  ·  En kritik: **{en['fonksiyon']}**")
+    c[3].metric("En kritik", m.yuzde(en["kullanim"]), border=True,
+                help=f"{en['fonksiyon']} — yoğun gün kullanımı (**analitik** hesap; pik faktörü "
+                     f"{M.genel['pik_faktoru']} uygulanmış)")
+    c[4].metric("Darboğaz", f"{oz['darbogaz']} fonksiyon", border=True,
+                help="Kullanımı %100 ve üstü olan fonksiyonlar (analitik, yoğun gün)")
+    st.caption(f"**Akış:** {rapor.akis_ozeti(M)}  ·  En kritik: **{en['fonksiyon']}**  ·  "
+               "*Sevkiyat ve tır beklemeleri ortalama günü (simülasyon), en kritik ve darboğaz "
+               "yoğun günü (analitik) gösterir.*")
 
 
 def kullanim_grafigi(an):
@@ -137,12 +143,16 @@ def sonuclar(M, an, sim):
             st.altair_chart(saatlik_grafik(*seriler[min(sec, len(seriler) - 1)]), width="stretch")
     with sag:
         st.markdown("**Tamponlar ve stok**")
+        # Sınırsız tamponlarda doluluk yüzdesi anlamsızdır; dolu miktar gösterilir.
         st.dataframe(pd.DataFrame([{"Tampon": b.ad, "Maks. doluluk": (b.maks / b.kap * 100) if b.kap < m.INF else None,
                                     "Maks.": m.n(b.maks), "Kapasite": "∞" if b.kap == m.INF else m.n(b.kap),
                                     "Birim": b.birim} for b in tamponlar]),
                      hide_index=True, width="stretch", height=yukseklik(len(tamponlar)),
                      column_config={"Maks. doluluk": st.column_config.ProgressColumn(
                          min_value=0, max_value=100, format="%%%.0f", color=SERI_RENK)})
+        if any(b.kap == m.INF and b.maks > 1 for b in tamponlar):
+            st.caption("∞ kapasiteli tamponlarda doluluk yüzdesi yerine dolu miktar gösterilir; bu tamponlar "
+                       "kendiliğinden dolmaz, yalnız önündeki aşama yavaşladığında birikir.")
     with st.expander("Saatlik çıktı tablosu (tüm aşamalar)"):
         saatler = sorted({h for _, s in seriler for h in s})
         st.dataframe(pd.DataFrame([{"Saat": m.saat(h * 60)} | {b: m.n(s.get(h, 0)) for b, s in seriler}
@@ -157,7 +167,7 @@ def sonuclar(M, an, sim):
 
 # ----------------------------------------------------------------- karşılaştırma
 @st.cache_data(show_spinner=False, max_entries=32)
-def _karsilastir(cfg_yaml, anahtar, degerler, klasor=None):
+def _karsilastir(cfg_yaml, anahtar, degerler, klasor=None, sku_imzasi=""):
     return m.tarama_hesapla(yaml.safe_load(cfg_yaml), anahtar, list(degerler), klasor)
 
 
@@ -229,7 +239,7 @@ def karsilastirma(cfg, cfg_yaml, klasor=None):
         st.info("Karşılaştırmak için değer girin.")
         return
     try:
-        sonuc = _karsilastir(cfg_yaml, yol, degerler, klasor)
+        sonuc = _karsilastir(cfg_yaml, yol, degerler, klasor, m.sku_imzasi(cfg, klasor))
     except m.SenaryoHatasi as e:
         hata_goster(e)
         return

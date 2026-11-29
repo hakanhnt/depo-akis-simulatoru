@@ -3,6 +3,10 @@
 __pycache__/
 *.pyc
 
+# Test önbellekleri
+.pytest_cache/
+.coverage
+
 # Kişisel veriler: yerelde oluşturulan senaryolar (uygulama ilk açılışta şablonlardan yeniden kurar)
 senaryolar/
 

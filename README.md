@@ -110,6 +110,21 @@ Türkçe başlıklar da tanınır (ör. *Günlük satır*, *Koli içi adet*, *Ko
 | `app.py`, `sayfa_*.py`, `ui_*.py` | Streamlit arayüzü |
 | `kutuphane.py` | Senaryo kütüphanesi, yedekleme, içe aktarma |
 | `scripts/build_web.py`, `web/`, `netlify.toml` | Netlify / stlite paketi |
+| `tests/` | Otomatik testler (pytest) |
+| `.github/workflows/ci.yml` | Sürekli entegrasyon: testler + Netlify yapısı |
+
+## Testler
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt   # uygulama + pytest
+.venv/bin/python -m pytest                    # tüm testler
+.venv/bin/python -m pytest tests/test_model.py -v   # tek dosya
+```
+
+Testler şunları kapsar: kitaptan gelen formüller (Bozer–White, ABC yerleşim, honeycombing, Little Yasası),
+senaryo doğrulama kuralları, beş şablonun beklenen çıktıları, ikmal modeli (Bölüm 8), darboğaz öneri motoru,
+kütüphane güvenliği (ZIP geri yükleme, yol kaçışı) ve komut satırı. CI her push'ta Python 3.11–3.13 üzerinde
+çalışır ve Netlify `dist/` yapısını da doğrular.
 
 ## Kaynak
 

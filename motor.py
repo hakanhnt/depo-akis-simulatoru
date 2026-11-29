@@ -8,8 +8,17 @@ import math
 import random
 from collections import defaultdict, deque
 
-from akis_model import *  # noqa: F401,F403  (kur, Model, yukle, dokum, ayarla, biçim yardımcıları …)
-from akis_model import _sayi, _saat_mi, _tam  # noqa: F401  (arayüzde kullanılır)
+from akis_model import (  # noqa: F401  (arayüz motor.* üzerinden bu adlara erişir)
+    EPS, INF, BIRIM_AD, TIP_AD, SenaryoHatasi,
+    dk, saat, n, yuzde, pencere_dk,
+    kur, yukle, dokum, ayarla, sku_yolu, sku_imzasi,
+    _sayi, _tam)
+
+# Bu modül üzerinden dışarıya açılan adlar (arayüz motor.* ile bunları kullanır)
+__all__ = ["EPS", "INF", "BIRIM_AD", "TIP_AD", "SenaryoHatasi", "dk", "saat", "n", "yuzde",
+           "pencere_dk", "kur", "yukle", "dokum", "ayarla", "sku_yolu", "sku_imzasi",
+           "_sayi", "_tam", "analitik", "simule", "ozet", "yorumla", "tir_ozet",
+           "surec_anahtarlari", "tarama_hesapla", "_cift_orani"]
 
 
 # ----------------------------------------------------------------- 1) ANALİTİK KATMAN
@@ -36,8 +45,11 @@ def analitik(M):
             # bölge toplamada dengesizlik etkin süreyi azaltır (Bölüm 11.1); ön alana alınmayan SKU'lar rezervden
             # toplanır ve satır başına ek süre getirir (Bölüm 8.4)
             y = M.ikmal_yuku(i)
+            # İkmalci yetişmezse ön alan boşalır ve toplama yavaşlar; bu yüzden kapasite de yetişme oranıyla
+            # çarpılır (simülasyondaki toplama_faktoru ile aynı etki). Aksi halde analitik ile simülasyon
+            # ikmalci yetersizken ayrışır.
             ekle(i, ad, a.get("kaynak_adi") or "kaynak", hacim, bc if cikis_bazli else bg, y["toplama"] + y["rezerv"],
-                 a["kaynak_sayisi"], sa * M.ekip_faktoru(i))
+                 a["kaynak_sayisi"], sa * M.ekip_faktoru(i) * M.ikmal_yetisme_orani(i))
             if i in M.ikmal:                  # ön alan ikmali: günlük ikmal × ikmal süresi (Bölüm 8.2–8.3)
                 r, ik = M.ikmal[i], a["ikmal"]
                 ekle(i, f"{ad} — ön alan ikmali", "ikmalci", r["secili_ikmal"], "ikmal", y["ikmal"],
@@ -60,7 +72,10 @@ def analitik(M):
             sorter_saat = max(sa - (dalga - 1) * a["dalga_gecis_dk"] / 60, EPS)
             brut = M.vol_in[i] / (1 - a["tekrar_dolasim_orani"])
             ekle(i, f"{ad} ({dalga} dalga)", "sorter", M.vol_in[i], bg, brut / a["kapasite_saat"], 1, sorter_saat)
-            rows[-1]["gereken"] = f"{n(brut * pik / sorter_saat)} {bg}/sa"
+            # Gerekli saatlik kapasite — sayısal tutulur (diğer satırlardaki 'gereken' gibi), Excel'de
+            # karşılaştırılabilir olsun diye metin değil. Kaynak, kapasite birimiyle birlikte okunur.
+            rows[-1]["gereken"] = math.ceil(brut * pik / sorter_saat - EPS)
+            rows[-1]["kaynak"] = f"{bg}/saat"
         else:
             ekle(i, ad, "rampa", M.vol_in[i], bg, M.vol_in[i] / a["hiz_rampa_saat"], a["rampa_sayisi"], sa)
     return rows

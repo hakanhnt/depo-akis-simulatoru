@@ -101,7 +101,8 @@ gorsel.serit()
 st.subheader("Temel kavramlar")
 with st.expander("Örnek depo akış şeması", expanded=False):
     try:
-        M, an, _ = k.hesapla(m.dokum(m.yukle(k.SABLON_DIR / "Standart DC.yaml")), str(k.SABLON_DIR))
+        sablon_cfg = m.yukle(k.SABLON_DIR / "Standart DC.yaml")
+        M, an, _ = k.hesapla(m.dokum(sablon_cfg), str(k.SABLON_DIR), m.sku_imzasi(sablon_cfg, str(k.SABLON_DIR)))
         st.graphviz_chart(ui_akis.diyagram(M.cfg["asamalar"], M, an), width="stretch")
     except m.SenaryoHatasi:
         pass
