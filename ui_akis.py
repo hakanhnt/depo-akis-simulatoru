@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 import depo_bilimi as bilim
+import kaliplar
 import motor as m
 import ui_ikmal
 from ui_ortak import DURUM_RENK, DURUM_SIMGE, SERI_RENK, alan
@@ -109,17 +110,32 @@ def _yenile():
     st.session_state.surum += 1
 
 
-def asama_ekle():
-    asamalar = st.session_state.senaryo["asamalar"]
-    tip, ad = st.session_state.yeni_tip, st.session_state.yeni_ad.strip() or m.TIP_AD[st.session_state.yeni_tip]
-    once = st.session_state.get("yeni_once")
-    yeni = {"id": _kimlik(ad, {a.get("id") for a in asamalar}), "tip": tip, "ad": ad} | copy.deepcopy(VARSAYILAN[tip])
+def asama_ekle(birimler=None):
+    """Ekleme formundaki seçimlerle yeni aşama. birimler: aşama kimliği → çıkış birimi (modelden); kalıbın
+    'girişle aynı' çıkış birimi seçilen önceki aşamanın çıkış biriminden çözülür."""
+    S = st.session_state
+    asamalar = S.senaryo["asamalar"]
+    tip = S.yeni_tip
+    kalip = S.get(f"yeni_kalip|{tip}")              # anahtar tipe bağlı: tip değişince kalıp seçimi sıfırlanır
+    ad = S.yeni_ad.strip() or kaliplar.ad(kalip) or m.TIP_AD[tip]
+    yeni = {"id": _kimlik(ad, {a.get("id") for a in asamalar}), "tip": tip, "ad": ad} \
+        | copy.deepcopy(VARSAYILAN[tip]) | kaliplar.degerler(kalip)
+    if tip == "tir_kabul":                          # akışın başı: seçilen aşamaya akar, listede onun önüne konur
+        hedef = next((a for a in asamalar if a.get("id") == S.get("yeni_hedef")), None)
+        if hedef is not None:
+            yeni["cikis"] = [{"hedef": hedef["id"], "oran": 1.0}]
+        asamalar.insert(asamalar.index(hedef) if hedef is not None else len(asamalar), yeni)
+        S.yeni_ad, S.son_eklenen = "", yeni["id"]
+        _yenile()
+        return
+    once = S.get("yeni_once")
+    if tip == "islem":
+        birim = S.get(f"yeni_birim|{kalip}") or kaliplar.cikis_birimi(kalip)
+        yeni["cikis_birimi"] = ((birimler or {}).get(once) or "koli") if birim == kaliplar.AYNI else birim
     hedef = next((a for a in asamalar if a.get("id") == once), None)
-    if hedef is not None and tip not in ("tir_kabul", "sevkiyat"):
+    if hedef is not None and tip != "sevkiyat":
         yeni["cikis"] = hedef.get("cikis") or []          # araya ekle: öncekinin çıkışlarını devralır
         hedef["cikis"] = [{"hedef": yeni["id"], "oran": 1.0}]
-        if tip == "islem":
-            yeni["cikis_birimi"] = st.session_state.get("yeni_birim") or "koli"
         asamalar.insert(asamalar.index(hedef) + 1, yeni)
     else:
         if hedef is not None:                             # sevkiyat: öncekine yeni bir kol olarak bağlanır
@@ -388,19 +404,35 @@ def akis_editoru(asamalar, surum, M, genel_saat, klasor=None, durum=None, panel=
         st.markdown("**➕ Aşama ekle**")
         c1, c2, c3, c4 = st.columns([2, 2, 2, 1])
         tip = c1.selectbox("Tip", list(m.TIP_AD), format_func=m.TIP_AD.get, key="yeni_tip")
-        c2.text_input("Ad", key="yeni_ad", placeholder=m.TIP_AD[tip])
-        uygun = [a["id"] for a in asamalar if isinstance(a, dict) and a.get("tip") in PARAMS
-             and a["tip"] != "sevkiyat"]
-        c3.selectbox("Şu aşamadan sonra", [None] + uygun, key="yeni_once",
-                     format_func=lambda i: "— bağlantısız —" if i is None else _ad(next(a for a in asamalar
-                                                                                         if a["id"] == i)),
-                     help="Araya eklenir: yeni aşama seçilen aşamanın çıkışlarını devralır. Sevkiyat yeni bir kol "
-                          "olarak bağlanır (oranları düzenleyin).")
+        secenek, kalip = kaliplar.secenekler(tip), None
+        if len(secenek) > 1:
+            kalip = c1.selectbox("Hazır kalıp", secenek, format_func=kaliplar.etiket, key=f"yeni_kalip|{tip}",
+                                 help="Kitaptaki operasyonlar: ad, birim ve başlangıç değerleri hazır gelir")
+        c2.text_input("Ad", key="yeni_ad", placeholder=kaliplar.ad(kalip) or m.TIP_AD[tip])
+        adlar = {a["id"]: _ad(a) for a in asamalar if _gecerli(a)}
+
+        def bag(i):
+            return "— bağlantısız —" if i is None else adlar[i]
+
+        if tip == "tir_kabul":
+            c3.selectbox("Akışı şu aşamaya gönder", [None] + [a["id"] for a in asamalar if _gecerli(a)
+                                                             and a["tip"] != "tir_kabul"],
+                         key="yeni_hedef", format_func=bag,
+                         help="Tır kabul akışın başıdır: yeni giriş (ör. iade tırları) seçilen aşamaya akar")
+        else:
+            c3.selectbox("Şu aşamadan sonra", [None] + [a["id"] for a in asamalar if _gecerli(a)
+                                                       and a["tip"] != "sevkiyat"], key="yeni_once", format_func=bag,
+                         help="Araya eklenir: yeni aşama seçilen aşamanın çıkışlarını devralır. Sevkiyat yeni bir kol "
+                              "olarak bağlanır (oranları düzenleyin).")
         if tip == "islem":
-            c1.selectbox("Çıkış birimi", list(m.BIRIM_AD), format_func=m.BIRIM_AD.get, key="yeni_birim")
+            birimler = [kaliplar.AYNI] + list(m.BIRIM_AD)
+            c2.selectbox("Çıkış birimi", birimler, index=birimler.index(kaliplar.cikis_birimi(kalip)),
+                         key=f"yeni_birim|{kalip}",
+                         format_func=lambda b: "Girişle aynı" if b == kaliplar.AYNI else m.BIRIM_AD[b])
         c4.markdown("&nbsp;")
-        c4.button("Ekle", type="primary", on_click=asama_ekle, width="stretch")
-        st.caption(TIP_ACIKLAMA[tip])
+        c4.button("Ekle", type="primary", on_click=asama_ekle, args=(dict(M.cikis_b) if M else {},),
+                  width="stretch")
+        st.caption(kaliplar.aciklama(kalip) or TIP_ACIKLAMA[tip])
     return yeni
 
 

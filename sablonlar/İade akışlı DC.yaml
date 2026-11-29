@@ -1,0 +1,116 @@
+# İade akışlı DC: mağaza iadeleri ayrı tırlarla gelir, ayıklanır; satılabilenler yeniden paketlenip stoğa döner, kalanı imha edilir.
+# Kitap Bölüm 3.7: iade perakendede yaklaşık %5 (burada günlük çıkışın ~%5'i), e-ticarette %25–30. Bir iadeyi işlemek
+# ürünü göndermenin 10 katına kadar pahalı olabilir (Bölüm 3.4) — ayıklama yavaş, ürün ürün yapılır.
+# Saatleri tırnak içinde yazın ("06:00").
+senaryo_adi: İade akışlı DC — 10 tır/gün, 300 mağaza, %5 iade
+genel:
+  calisma_saatleri: ["06:00", "22:00"]
+  verimlilik: 0.85
+  pik_faktoru: 1.15
+  tohum: 1
+  simulasyon_suresi_saat: 24
+  ekipman_onceligi: cekme
+birimler:
+  urun_per_koli: 10
+  koli_per_palet: 40
+  urun_per_magaza_kolisi: 40
+  magaza_sayisi: 300
+asamalar:
+  # ---------------------------------------------------------------- ileri akış (tedarikçi → mağaza)
+  - id: mal_kabul
+    tip: tir_kabul
+    ad: Mal kabul / boşaltma
+    calisma_saatleri: ["05:00", "17:00"]
+    tir_varis_penceresi: ["05:00", "14:00"]
+    tir_sayisi_gun: 10
+    koli_per_tir: 800
+    koli_per_tir_sapma: 0.15
+    bosaltma_koli_saat_rampa: 300
+    tir_yanasma_dk: 20
+    rampa_sayisi: 4
+    cikis: [{hedef: paletleme, oran: 1.0}]
+  - id: paletleme
+    tip: islem
+    ad: Paletleme
+    cikis_birimi: palet
+    hiz: 30
+    hiz_bazi: cikis
+    kaynak_sayisi: 1
+    kaynak_adi: istasyon
+    giris_tamponu: 3000
+    cikis: [{hedef: raf, oran: 1.0}]
+  - id: raf
+    tip: depolama
+    ad: Palet rafı
+    ekipman_adi: forklift
+    ekipman_sayisi: 2
+    tek_komut_cevrim_sn: 120
+    pozisyon: 1500
+    ortalama_bekleme_gun: 5
+    giris_tamponu: 30
+    cikis: [{hedef: toplama, oran: 1.0}]
+  - id: toplama
+    tip: islem
+    ad: Manuel toplama (mağaza bazlı)
+    cikis_birimi: urun
+    hiz: 180
+    hiz_bazi: cikis
+    kaynak_sayisi: 62
+    kaynak_adi: personel
+    giris_tamponu: 40
+    cikis: [{hedef: paketleme, oran: 1.0}]
+  - id: paketleme
+    tip: islem
+    ad: Mağaza kolisi kapatma
+    cikis_birimi: magaza_kolisi
+    hiz: 60
+    hiz_bazi: cikis
+    kaynak_sayisi: 4
+    kaynak_adi: operatör
+    giris_tamponu: 20000
+    cikis: [{hedef: sevkiyat, oran: 1.0}]
+  - id: sevkiyat
+    tip: sevkiyat
+    ad: Yükleme / sevkiyat
+    calisma_saatleri: ["08:00", "24:00"]
+    hiz_rampa_saat: 150
+    rampa_sayisi: 2
+    birim_per_cikis_tiri: 400
+    giris_tamponu: 1000
+  # ---------------------------------------------------------------- iade akışı (mağaza → DC)
+  - id: iade_kabul
+    tip: tir_kabul
+    ad: İade kabul
+    tir_varis_penceresi: ["07:00", "12:00"]      # iadeler sabah gelir; ayıklama gün içinde biter
+    tir_sayisi_gun: 2
+    koli_per_tir: 200
+    koli_per_tir_sapma: 0.3
+    bosaltma_koli_saat_rampa: 150
+    tir_yanasma_dk: 20
+    rampa_sayisi: 1
+    cikis: [{hedef: iade_ayiklama, oran: 1.0}]
+  - id: iade_ayiklama
+    tip: islem
+    ad: İade ayıklama
+    cikis_birimi: urun                 # koliler açılır, her ürün ayrı kontrol edilir
+    hiz: 80
+    hiz_bazi: cikis
+    kaynak_sayisi: 6
+    kaynak_adi: iade personeli
+    giris_tamponu: 600
+    cikis: [{hedef: yeniden_paketleme, oran: 0.75}, {hedef: imha, oran: 0.25}]
+  - id: yeniden_paketleme
+    tip: islem
+    ad: Yeniden paketleme
+    cikis_birimi: koli                 # satılabilir iade koliye konup paletleme ile stoğa döner
+    hiz: 150
+    hiz_bazi: giris
+    kaynak_sayisi: 2
+    kaynak_adi: personel
+    cikis: [{hedef: paletleme, oran: 1.0}]
+  - id: imha
+    tip: sevkiyat
+    ad: İmha / tedarikçiye iade
+    hiz_rampa_saat: 500
+    rampa_sayisi: 1
+    birim_per_cikis_tiri: 2000

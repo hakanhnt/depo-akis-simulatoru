@@ -16,7 +16,9 @@ Uygulama iki şekilde çalışır:
   sorter ve sevkiyat aşamalarından akışı kurun. Akış oranlarla dallanabilir ve birleşebilir; birimler (ürün, koli, palet,
   mağaza kolisi) otomatik dönüştürülür. Döngü, %100 etmeyen oran, bağlanmamış aşama ve birim uyuşmazlığı yakalanır.
   Akış şemasında bir kutuya tıklayınca o aşamanın parametreleri şemanın hemen altında açılır; her değişiklikte şema
-  kapasite durumuyla birlikte anında güncellenir.
+  kapasite durumuyla birlikte anında güncellenir. *Aşama ekle*'deki **hazır kalıplar** kitaptaki operasyonları (kabul
+  kontrolü, etiketleme, yeniden paketleme, kitting, kontrol ve paketleme, karma palet, iade kabul ve ayıklama, imha)
+  uygun ad, birim ve başlangıç değerleriyle ekler.
 - **İki hesap birlikte** — Analitik kapasite (yoğun gün, pik faktörüyle) ve 1 dakikalık adımlarla simülasyon (tır
   beklemeleri, tampon dolulukları, blokajlar, bitiş saatleri).
 - **Darboğaz önerileri** — Her darboğaz için alternatifler (kaynak, hız, süre, yerleşim…); her biri senaryoya uygulanıp
@@ -30,13 +32,15 @@ Uygulama iki şekilde çalışır:
   | Bölge toplama ve bucket brigade | 11.1 |
   | Cross-dock kapı dengesi | 13.4 |
   | Hızlı toplama (ön) alanı ikmali — SKU verisiyle | 8.2–8.4 |
+  | Operasyon kalıpları ve iade akışı | 3.1–3.7, 7.4.3 |
 - **Senaryo kütüphanesi** — Depo › senaryo yapısı, şablondan yeni senaryo, kaydet / farklı kaydet / sil, ZIP yedekleme ve
   geri yükleme, YAML içe/dışa aktarma, Excel raporu.
 
 ## Şablonlar
 
 `sablonlar/` klasöründe hazır akışlar bulunur: **Standart DC**, **Cross-dock**, **Sadece raf**, **Sorter'sız manuel
-toplama** ve **Parça toplama (ön alan ikmali)**. Son şablonun kullandığı `sablonlar/sku/ornek_sku_sentetik.csv`
+toplama**, **İade akışlı DC** (mağaza iadeleri ayıklanıp stoğa döner ya da imha edilir) ve **Parça toplama (ön alan
+ikmali)**. Parça toplama şablonunun kullandığı `sablonlar/sku/ornek_sku_sentetik.csv`
 **gerçek veri değildir**, yöntemi göstermek için üretilmiş sentetik bir örnektir.
 
 ## Yerelde çalıştırma

@@ -24,6 +24,8 @@ BEKLENEN = {
     "Parça toplama (ön alan ikmali)": dict(sevk_orani=1.0, sevk_bitis=1267, darbogaz=2,
                                           kritik="Parça toplama (ön alan) — ön alan ikmali",
                                           kritik_kullanim=1.986038, satir=8),
+    "İade akışlı DC": dict(sevk_orani=1.0, sevk_bitis=1087, darbogaz=0,
+                           kritik="Mal kabul / boşaltma", kritik_kullanim=0.845588, satir=11),
 }
 
 

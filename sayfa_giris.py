@@ -148,6 +148,9 @@ with st.expander("📘 Hesap yöntemleri — Bartholdi & Hackman, *Warehouse & D
         "(≈ 2 × ortalama); k derin şeritte SKU başına (k−1)/2 pozisyon honeycombing kaybı | 2.4, 2.5, 6.1.2 |\n"
         "| Ekip düzeni | Bölge toplamada dengesizlik kaybı; bucket brigade'de iş kendiliğinden dengelenir | 11.1 |\n"
         "| Cross-dock | Yükleme ≈ 2 × boşaltma işi → çıkış kapısı ≈ 2 × giriş kapısı; kapı başına 2 dorse park | 13.4 |\n"
+        "| Operasyon kalıpları | *Aşama ekle*'de kabul kontrolü, etiketleme, yeniden paketleme, kitting, kontrol ve "
+        "paketleme, karma palet, iade kabul/ayıklama ve imha hazır değerlerle; *İade akışlı DC* şablonu | "
+        "3.1–3.7, 7.4.3 |\n"
         "| Verimlilik göstergeleri | Kaynak-saat başına verim, stok devri (Sonuçlar › Verimlilik göstergeleri) | 2.5, 15.2 |\n"
         "| Ön alan ikmali | SKU verisinden günlük ikmal: en iyi strateji (√akışa orantılı alan) ile eşit alan/eşit "
         "zaman karşılaştırması, ön alana alınacak SKU'lar (p/√f), SKU bazında yerleşim planı | 8.2–8.4 |")
